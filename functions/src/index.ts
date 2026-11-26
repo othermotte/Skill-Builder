@@ -1,4 +1,5 @@
 export {recordExperimentEvent,getExperimentReport} from './experiment';
+export { getLandingTotals, recordLandingTotals } from "./landingTotals";
 import { callableAppCheck } from './appCheck';
 import { runtimeOptions } from './deploymentPolicy';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';

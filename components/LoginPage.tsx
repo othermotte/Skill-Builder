@@ -2,6 +2,7 @@ import React, {useEffect,useState} from 'react';
 import {freemiumEnabled} from '../firebaseConfig';
 import {LegacyLoginPage} from './LegacyLoginPage';
 import {homepageCopy} from '../utils/homepageExperiment';
+import {landingStatisticsAllowed,setLandingStatisticsAllowed,trackLandingTotal} from '../services/landingTotals';
 import {experiment,setExperimentConsent,trackExperiment,markLandingView} from '../services/experiment';
 import {loginWithEmail,signupWithEmail,loginWithGoogle,sendPasswordReset} from '../services/firebase';
 import {LeadershipExplainer} from './LeadershipExplainer';
@@ -15,15 +16,16 @@ const secondary='inline-flex items-center justify-center rounded-xl border borde
 function CommercialEntry() {
   const [path,setPath]=useState(location.pathname);
   const [state,setState]=useState(experiment);
+  const [landingStats,setLandingStats]=useState(landingStatisticsAllowed);
   const [mode,setMode]=useState(location.pathname==='/signup'?'signup':location.pathname==='/reset-password'?'reset':'login');
   const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
   const [privacy,setPrivacy]=useState(false),[contact,setContact]=useState(false);
   const copy=homepageCopy[state.shownVariant];
   const account=['/login','/signup','/reset-password'].includes(path);
   useEffect(()=>{const pop=()=>{setPath(location.pathname);setMode(location.pathname==='/signup'?'signup':location.pathname==='/reset-password'?'reset':'login');};window.addEventListener('popstate',pop);return()=>window.removeEventListener('popstate',pop);},[]);
-  useEffect(()=>{if(!account)markLandingView();},[account]);
+  useEffect(()=>{if(!account){markLandingView();trackLandingTotal('visit');}},[account]);
   const navigate=(next:string)=>{history.pushState({},'',next+location.search);setPath(next);if(next==='/signup')void trackExperiment('registration_started');setMode(next==='/signup'?'signup':next==='/reset-password'?'reset':'login');setError('');setNotice('');window.scrollTo(0,0);};
-  const choose=(plan?:PaidPlan)=>{try{if(plan)sessionStorage.setItem('skillBuilderPlan',plan);else sessionStorage.removeItem('skillBuilderPlan');}catch{}void trackExperiment(plan?'plan_selected':'primary_cta');void trackExperiment('registration_started');navigate('/signup');};
+  const choose=(plan?:PaidPlan)=>{if(!plan)trackLandingTotal('cta');try{if(plan)sessionStorage.setItem('skillBuilderPlan',plan);else sessionStorage.removeItem('skillBuilderPlan');}catch{}void trackExperiment(plan?'plan_selected':'primary_cta');void trackExperiment('registration_started');navigate('/signup');};
   const submit=async(e:React.FormEvent)=>{e.preventDefault();setBusy(true);setError('');try{if(mode==='reset'){await sendPasswordReset(email);setNotice('Check your inbox for a password reset link.');}else if(mode==='signup'){await signupWithEmail(email,password);}else await loginWithEmail(email,password);}catch(e:any){setError(e.message || 'Please try again.');}finally{setBusy(false);}};
   const google=async()=>{setBusy(true);setError('');try{await loginWithGoogle();}catch(e:any){setError(e.message || 'Google sign-in could not be completed.');}finally{setBusy(false);}};
   return <div className="bg-white text-gray-900">
@@ -42,8 +44,14 @@ function CommercialEntry() {
       <section className="bg-gray-50 border-y border-gray-100"><div className="max-w-6xl mx-auto px-6 py-16 sm:py-24"><h2 className="text-3xl sm:text-4xl font-bold tracking-tight">{copy.paidHeading}</h2><p className="text-gray-600 leading-relaxed mt-5 mb-10 max-w-3xl">{copy.paidCopy}</p><PublicPlans onPlan={choose}/></div></section>
       <section className="max-w-6xl mx-auto px-6 py-14 flex flex-wrap gap-6 items-center justify-between"><div><h2 className="text-xl font-semibold">Ready to put your judgement into practice?</h2><p className="mt-2 text-gray-600">Start free, or return to your account.</p></div><div className="flex flex-wrap gap-3"><button className={primary} onClick={()=>choose()}>Try a free scenario</button><button className={secondary} onClick={()=>navigate('/login')}>Log in</button></div></section>
     </main>}
-    {!state.qa && state.consent===null && <aside aria-label="Optional journey analytics" className="border-t border-gray-200 bg-gray-50"><div className="max-w-6xl mx-auto px-6 py-5 flex flex-wrap items-center gap-4"><p className="text-sm text-gray-600 flex-1 min-w-56">May we measure visits and learning milestones to improve these pages? We do not include assessment responses or coaching content.</p>{[true,false].map(allow=><button key={String(allow)} className="text-sm underline font-semibold" onClick={()=>{setExperimentConsent(allow);setState(experiment());}}>{allow?'Allow analytics':'No thanks'}</button>)}</div></aside>}
-    <footer className="max-w-6xl mx-auto px-6 py-7 flex flex-wrap gap-6 text-sm text-gray-500"><button className="underline" onClick={()=>setPrivacy(true)}>Privacy</button><button className="underline" onClick={()=>setContact(true)}>Contact</button>{!state.qa&&<button className="underline" onClick={()=>{setExperimentConsent(!state.consent);setState(experiment());}}>{state.consent?'Turn off journey analytics':'Allow journey analytics'}</button>}</footer>
+    {!state.qa && state.consent===null && <aside aria-label="Optional journey analytics" className="border-t border-gray-200 bg-gray-50"><div className="max-w-6xl mx-auto px-6 py-5 flex flex-wrap items-center gap-4"><p className="text-sm text-gray-600 flex-1 min-w-56">May we link this visit to later learning milestones to improve these pages? We do not include assessment responses or coaching content.</p>{[true,false].map(allow=><button key={String(allow)} className="text-sm underline font-semibold" onClick={()=>{setExperimentConsent(allow);setState(experiment());setLandingStats(landingStatisticsAllowed());}}>{allow?'Allow analytics':'No thanks'}</button>)}</div></aside>}
+    <footer className="max-w-6xl mx-auto px-6 py-7 flex flex-wrap gap-6 text-sm text-gray-500"><button className="underline" onClick={()=>setPrivacy(true)}>Privacy</button><button className="underline" onClick={()=>setContact(true)}>Contact</button>{!state.qa&&<button className="underline" onClick={()=>{setExperimentConsent(!state.consent);setState(experiment());setLandingStats(landingStatisticsAllowed());}}>{state.consent?'Turn off journey analytics':'Allow journey analytics'}</button>}
+      {!state.qa&&<button className="underline" onClick={()=>{
+        setLandingStatisticsAllowed(!landingStats);
+        setLandingStats(!landingStats);
+        if(!account && !landingStats)trackLandingTotal('visit');
+      }}>{landingStats?'Turn off page statistics':'Allow page statistics'}</button>}
+    </footer>
   </div>;
 }
 export const LoginPage:React.FC=()=>freemiumEnabled?<CommercialEntry/>:<LegacyLoginPage/>;

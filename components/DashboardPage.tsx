@@ -1,4 +1,5 @@
 import {AdminExperiment} from './AdminExperiment';
+import {LandingTotals} from './LandingTotals';
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { User, Role, Scenario, Skill, PracticeSession, PracticeAttempt, SkillLibrary } from '../types';
@@ -330,7 +331,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
           {adminView === 'admin' ? (
             <div className="space-y-12 pb-24">
-              {freemiumEnabled && <AdminExperiment/>}
+              {freemiumEnabled && (
+                <div className="space-y-5">
+                  <LandingTotals />
+                  <details className="rounded-2xl border border-gray-200 p-5">
+                    <summary className="cursor-pointer font-semibold">Optional journey and payment report</summary>
+                    <div className="mt-4"><AdminExperiment /></div>
+                  </details>
+                </div>
+              )}
               <AdminAnalytics
                 users={allUsers}
                 sessions={allSessions}
