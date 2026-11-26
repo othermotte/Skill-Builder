@@ -30,7 +30,7 @@ export function PilotFeedback() {
         <p className="mt-5 text-gray-700 leading-relaxed max-w-3xl">
           We received 40 written responses from students who tried Leadership Skill Builder in{' '}
           <em>Foundations of Leadership</em>, a course in the Human and Organizational Leadership Development
-          (HOLD) programme at UNC Chapel Hill’s School of Education.
+          (HOLD) programme at the University of North Carolina at Chapel Hill’s School of Education.
           Students worked through a leadership dilemma, received feedback and then practised a specific micro-skill with a tutor.
         </p>
         <div className="mt-8 grid gap-4 lg:grid-cols-6">
